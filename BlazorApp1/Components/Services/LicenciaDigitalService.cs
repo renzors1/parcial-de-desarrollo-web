@@ -188,14 +188,21 @@ public class LicenciaDigitalService
         _tokenService.ApplyBearerToken(_http);
         try
         {
-            var result = await _http.GetFromJsonAsync<List<LicenciaDigitalDto>>("api/licencia-digitals");
+            var result = await _http.GetFromJsonAsync<List<LicenciaDigitalDto>>("api/licencia-digitals?size=1000&sort=id,desc");
             if (result != null && result.Count > 0)
             {
                 foreach (var lic in result)
                 {
-                    if (!_licenciasLocales.Any(l => l.Id == lic.Id))
+                    var existente = _licenciasLocales.FirstOrDefault(l => l.Id == lic.Id);
+                    if (existente == null)
                     {
                         _licenciasLocales.Add(lic);
+                    }
+                    else
+                    {
+                        existente.Estado = lic.Estado;
+                        existente.UsuarioCreacion = lic.UsuarioCreacion;
+                        existente.FechaAsignacion = lic.FechaAsignacion;
                     }
                 }
             }
@@ -211,11 +218,13 @@ public class LicenciaDigitalService
     public async Task<List<LicenciaDigitalDto>> GetMisLicencias(string? cliente = null)
     {
         var todas = await GetAll();
-        var usuarioActual = !string.IsNullOrWhiteSpace(cliente)
-            ? cliente.Trim()
-            : _tokenService.CurrentUser?.Login ?? _tokenService.CurrentUser?.FirstName ?? _tokenService.CurrentUser?.Email;
+        var identificadores = new List<string>();
+        if (!string.IsNullOrWhiteSpace(cliente)) identificadores.Add(cliente.Trim());
+        if (!string.IsNullOrWhiteSpace(_tokenService.CurrentUser?.Login)) identificadores.Add(_tokenService.CurrentUser.Login.Trim());
+        if (!string.IsNullOrWhiteSpace(_tokenService.CurrentUser?.Email)) identificadores.Add(_tokenService.CurrentUser.Email.Trim());
+        if (!string.IsNullOrWhiteSpace(_tokenService.CurrentUser?.FirstName)) identificadores.Add(_tokenService.CurrentUser.FirstName.Trim());
 
-        if (string.IsNullOrWhiteSpace(usuarioActual))
+        if (identificadores.Count == 0)
         {
             return new List<LicenciaDigitalDto>();
         }
@@ -223,9 +232,10 @@ public class LicenciaDigitalService
         var delUsuario = todas.Where(l =>
             l.Estado == "VENDIDA" &&
             !string.IsNullOrWhiteSpace(l.UsuarioCreacion) &&
-            (string.Equals(l.UsuarioCreacion, usuarioActual, StringComparison.OrdinalIgnoreCase) ||
-             l.UsuarioCreacion.Contains(usuarioActual, StringComparison.OrdinalIgnoreCase) ||
-             usuarioActual.Contains(l.UsuarioCreacion, StringComparison.OrdinalIgnoreCase))
+            identificadores.Any(id =>
+                string.Equals(l.UsuarioCreacion, id, StringComparison.OrdinalIgnoreCase) ||
+                l.UsuarioCreacion.Contains(id, StringComparison.OrdinalIgnoreCase) ||
+                id.Contains(l.UsuarioCreacion, StringComparison.OrdinalIgnoreCase))
         ).ToList();
 
         return delUsuario;
@@ -317,6 +327,9 @@ public class LicenciaDigitalService
 
     public async Task<List<LicenciaDigitalDto>> GenerarLicenciasParaVenta(List<CarritoItem> items, string cliente)
     {
+        var titular = !string.IsNullOrWhiteSpace(_tokenService.CurrentUser?.Login)
+            ? _tokenService.CurrentUser.Login.Trim()
+            : cliente;
         var resultado = new List<LicenciaDigitalDto>();
         var todas = await GetAll();
         foreach (var item in items)
@@ -331,7 +344,7 @@ public class LicenciaDigitalService
                 {
                     disponible.Estado = "VENDIDA";
                     disponible.FechaAsignacion = DateTime.UtcNow;
-                    disponible.UsuarioCreacion = cliente;
+                    disponible.UsuarioCreacion = titular;
                     await Actualizar(disponible);
                     resultado.Add(disponible);
                 }
@@ -344,7 +357,7 @@ public class LicenciaDigitalService
                         EnlaceDescarga = $"/lector/{libro.Id}?token={Guid.NewGuid().ToString("N")[..12]}",
                         FechaAsignacion = DateTime.UtcNow,
                         Estado = "VENDIDA",
-                        UsuarioCreacion = cliente,
+                        UsuarioCreacion = titular,
                         FechaCreacion = DateTime.UtcNow,
                         Libro = libro
                     };
