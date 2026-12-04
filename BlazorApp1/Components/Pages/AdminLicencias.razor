@@ -270,10 +270,7 @@
 
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Estado Inicial</label>
-                        <select class="form-select rounded-2" @bind="nuevaLicencia.Estado">
-                            <option value="DISPONIBLE">DISPONIBLE (Para asignación comercial)</option>
-                            <option value="VENDIDA">ASIGNADA / VENDIDA</option>
-                        </select>
+                        <input type="text" class="form-control rounded-2 bg-light text-muted" value="DISPONIBLE (Para asignación comercial)" readonly />
                     </div>
                 </div>
                 <div class="modal-footer border-top py-3">

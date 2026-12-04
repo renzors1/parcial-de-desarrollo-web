@@ -115,14 +115,10 @@
                                     <button class="btn btn-sm btn-outline-secondary rounded-2 me-1" @onclick="() => AbrirModalEditar(libro)">
                                         <span class="bi bi-pencil me-1"></span> Editar
                                     </button>
-                                    @{
-                                        var totLic = licencias.Count(l => l.Libro?.Id == libro.Id);
-                                    }
-                                    <button class="btn btn-sm btn-outline-danger rounded-2"
-                                            disabled="@(totLic > 0)"
-                                            title="@(totLic > 0 ? $"No se puede eliminar: tiene {totLic} licencia(s) DRM asociada(s). Desactívalo en su lugar." : "Eliminar del catálogo")"
-                                            @onclick="() => SolicitarEliminarLibro(libro)">
-                                        <span class="bi bi-trash"></span>
+                                    <button class="btn btn-sm @(libro.Activo ? "btn-outline-warning" : "btn-outline-success") rounded-2"
+                                            title="@(libro.Activo ? "Desactivar del catálogo" : "Reactivar en catálogo")"
+                                            @onclick="() => ToggleEstadoLibro(libro)">
+                                        <span class="bi @(libro.Activo ? "bi-eye-slash" : "bi-eye")"></span>
                                     </button>
                                 </td>
                             </tr>
@@ -499,6 +495,17 @@
             CerrarModal();
             await CargarLibros();
         }
+    }
+
+    private async Task ToggleEstadoLibro(LibroDto libro)
+    {
+        if (libro?.Id == null) return;
+        libro.Activo = !libro.Activo;
+        var ok = await LibroService.Update(libro);
+        mensajeAlerta = ok
+            ? $"El título '{libro.Titulo}' fue {(libro.Activo ? "reactivado" : "desactivado")} correctamente."
+            : "Error al actualizar el estado del título.";
+        await CargarLibros();
     }
 
     private void SolicitarEliminarLibro(LibroDto libro)
