@@ -30,6 +30,21 @@ public class TokenService
     public bool IsAuthenticated => !string.IsNullOrWhiteSpace(_token);
     public bool IsAdmin => _currentUser?.IsAdmin ?? false;
 
+    public bool EnsureAdminOrRedirect(Microsoft.AspNetCore.Components.NavigationManager nav)
+    {
+        if (!IsAuthenticated)
+        {
+            nav.NavigateTo("/login");
+            return false;
+        }
+        if (!IsAdmin)
+        {
+            nav.NavigateTo("/");
+            return false;
+        }
+        return true;
+    }
+
     public void SetSession(string token, UserAccountDto user)
     {
         _token = token;

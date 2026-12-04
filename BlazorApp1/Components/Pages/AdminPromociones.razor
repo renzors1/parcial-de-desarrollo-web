@@ -638,6 +638,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        if (!TokenService.EnsureAdminOrRedirect(Navigation)) return;
         await CargarPromociones();
         try
         {

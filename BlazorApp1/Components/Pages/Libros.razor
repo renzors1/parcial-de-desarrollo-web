@@ -328,6 +328,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        if (!TokenService.EnsureAdminOrRedirect(Navigation)) return;
         await CargarLibros();
         try
         {
