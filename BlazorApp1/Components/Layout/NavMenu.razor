@@ -148,6 +148,6 @@
     private async Task CerrarSesion()
     {
         await AuthService.LogoutAsync();
-        Navigation.NavigateTo("/");
+        Navigation.NavigateTo("/login", forceLoad: true);
     }
 }

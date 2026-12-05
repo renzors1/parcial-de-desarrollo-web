@@ -18,6 +18,7 @@ public class EditorialDto
     public string? Pais { get; set; }
 
     [JsonPropertyName("activo")]
+    [JsonConverter(typeof(SafeBoolConverter))]
     public bool Activo { get; set; } = true;
 
     [JsonPropertyName("usuarioCreacion")]

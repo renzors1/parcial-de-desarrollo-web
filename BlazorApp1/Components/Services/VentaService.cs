@@ -73,6 +73,7 @@ public class VentaDto
     public DateTime FechaVenta { get; set; } = DateTime.UtcNow;
 
     [JsonPropertyName("cliente")]
+    [JsonConverter(typeof(SafeClienteConverter))]
     [Required(ErrorMessage = "El cliente es obligatorio.")]
     [StringLength(100, MinimumLength = 3, ErrorMessage = "El cliente debe tener entre 3 y 100 caracteres.")]
     public string Cliente { get; set; } = string.Empty;
@@ -302,7 +303,20 @@ public class VentaService
         _tokenService.ApplyBearerToken(_http);
         try
         {
-            var response = await _http.PostAsJsonAsync("api/ventas", venta);
+            var payload = new
+            {
+                numeroComprobante = venta.NumeroComprobante,
+                fechaVenta = venta.FechaVenta == default ? DateTime.UtcNow : venta.FechaVenta,
+                subtotalVenta = venta.SubtotalVenta,
+                totalDescuento = venta.TotalDescuento,
+                igv = venta.Igv,
+                totalVenta = venta.TotalVenta,
+                usuarioCreacion = _tokenService.CurrentUser?.Login ?? venta.UsuarioCreacion ?? "cliente",
+                cliente = _tokenService.CurrentUser?.Id != null
+                    ? new { id = _tokenService.CurrentUser.Id.Value, login = _tokenService.CurrentUser.Login }
+                    : null
+            };
+            var response = await _http.PostAsJsonAsync("api/ventas", payload);
             if (response.IsSuccessStatusCode)
             {
                 var guardada = await response.Content.ReadFromJsonAsync<VentaDto>();

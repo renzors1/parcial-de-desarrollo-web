@@ -1,7 +1,62 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace BlazorApp1.Components.Services;
+
+public class SafeBoolConverter : JsonConverter<bool>
+{
+    public override bool Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.Null) return true;
+        if (reader.TokenType == JsonTokenType.True) return true;
+        if (reader.TokenType == JsonTokenType.False) return false;
+        return true;
+    }
+
+    public override void Write(Utf8JsonWriter writer, bool value, JsonSerializerOptions options)
+    {
+        writer.WriteBooleanValue(value);
+    }
+}
+
+public class SafeDecimalConverter : JsonConverter<decimal>
+{
+    public override decimal Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.Null) return 0m;
+        if (reader.TokenType == JsonTokenType.Number && reader.TryGetDecimal(out var d)) return d;
+        return 0m;
+    }
+
+    public override void Write(Utf8JsonWriter writer, decimal value, JsonSerializerOptions options)
+    {
+        writer.WriteNumberValue(value);
+    }
+}
+
+public class SafeClienteConverter : JsonConverter<string>
+{
+    public override string Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.Null) return string.Empty;
+        if (reader.TokenType == JsonTokenType.String) return reader.GetString() ?? string.Empty;
+        if (reader.TokenType == JsonTokenType.StartObject)
+        {
+            using var doc = JsonDocument.ParseValue(ref reader);
+            if (doc.RootElement.TryGetProperty("login", out var loginProp))
+                return loginProp.GetString() ?? string.Empty;
+            if (doc.RootElement.TryGetProperty("id", out var idProp))
+                return idProp.ToString();
+        }
+        return string.Empty;
+    }
+
+    public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options)
+    {
+        writer.WriteStringValue(value);
+    }
+}
 
 public class CategoriaDto
 {
@@ -57,6 +112,7 @@ public class LibroDto
     [JsonPropertyName("precio")]
     [Required(ErrorMessage = "El precio es obligatorio.")]
     [Range(0.50, 9999.99, ErrorMessage = "El precio debe estar entre S/ 0.50 y S/ 9,999.99.")]
+    [JsonConverter(typeof(SafeDecimalConverter))]
     public decimal Precio { get; set; }
 
     [JsonPropertyName("idioma")]
@@ -64,6 +120,7 @@ public class LibroDto
     public string Idioma { get; set; } = "Español";
 
     [JsonPropertyName("activo")]
+    [JsonConverter(typeof(SafeBoolConverter))]
     public bool Activo { get; set; } = true;
 
     [JsonPropertyName("portadaUrl")]

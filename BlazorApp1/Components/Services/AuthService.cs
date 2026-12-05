@@ -204,11 +204,11 @@ public class AuthService
             return "El correo electrónico ya se encuentra registrado con otra cuenta.";
         }
 
-        if (!_backendStatus.ModoMemoriaRAM)
+        if (true)
         {
             try
             {
-                var response = await _http.PostAsJsonAsync("api/register", request);
+                var payload = new { login = request.Login, email = request.Email, password = request.Password, firstName = request.FirstName, lastName = request.LastName, langKey = request.LangKey }; var response = await _http.PostAsJsonAsync("api/register", payload);
                 if (!response.IsSuccessStatusCode)
                 {
                     var errorBody = await response.Content.ReadAsStringAsync();

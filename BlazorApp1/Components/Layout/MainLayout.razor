@@ -4,6 +4,7 @@
 @inject AuthService AuthService
 @inject BackendStatusService BackendStatus
 @inject CarritoService CarritoService
+@inject NavigationManager Navigation
 
 <div class="page">
     <aside class="sidebar">
@@ -87,6 +88,17 @@
         if (firstRender && !TokenService.IsAuthenticated)
         {
             await AuthService.RestaurarSesionAsync();
+            var ruta = Navigation.ToBaseRelativePath(Navigation.Uri).ToLowerInvariant();
+            if (!TokenService.IsAuthenticated && (ruta.StartsWith("ventas") || ruta.StartsWith("libros") || ruta.StartsWith("admin/")))
+            {
+                Navigation.NavigateTo("/login");
+                return;
+            }
+            if (TokenService.IsAuthenticated && !TokenService.IsAdmin && (ruta.StartsWith("ventas") || ruta.StartsWith("libros") || ruta.StartsWith("admin/")))
+            {
+                Navigation.NavigateTo("/");
+                return;
+            }
             StateHasChanged();
         }
     }
@@ -100,5 +112,6 @@
     private async Task CerrarSesion()
     {
         await AuthService.LogoutAsync();
+        Navigation.NavigateTo("/login", forceLoad: true);
     }
 }

@@ -256,7 +256,17 @@ public class LicenciaDigitalService
         _tokenService.ApplyBearerToken(_http);
         try
         {
-            var response = await _http.PostAsJsonAsync("api/licencia-digitals", licencia);
+            var payload = new
+            {
+                codigoLicencia = licencia.CodigoLicencia,
+                enlaceDescarga = licencia.EnlaceDescarga,
+                fechaAsignacion = licencia.FechaAsignacion,
+                estado = licencia.Estado,
+                usuarioCreacion = licencia.UsuarioCreacion,
+                fechaCreacion = licencia.FechaCreacion ?? DateTime.UtcNow,
+                libro = licencia.Libro?.Id != null ? new { id = licencia.Libro.Id.Value } : null
+            };
+            var response = await _http.PostAsJsonAsync("api/licencia-digitals", payload);
             if (response.IsSuccessStatusCode)
             {
                 var creada = await response.Content.ReadFromJsonAsync<LicenciaDigitalDto>();

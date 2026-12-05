@@ -339,7 +339,7 @@
     private async Task CargarLibros()
     {
         cargando = true;
-        libros = await LibroService.GetAll();
+        libros = await LibroService.GetAll(soloActivos: false);
         licencias = await LicenciaService.GetAll();
         cargando = false;
     }

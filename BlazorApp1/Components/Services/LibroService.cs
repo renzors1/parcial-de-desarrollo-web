@@ -110,14 +110,15 @@ public class LibroService
         _backendStatus = backendStatus;
     }
 
-    public async Task<List<LibroDto>> GetAll()
+    public async Task<List<LibroDto>> GetAll(bool soloActivos = true)
     {
         // Quitar registros invalidos
         _librosLocales.RemoveAll(l => l.Precio > 10000m || (l.Isbn != null && l.Isbn.Length > 25));
 
         if (_backendStatus.ModoMemoriaRAM)
         {
-            return _librosLocales.Where(l => l.Activo).OrderByDescending(l => l.Id ?? 0).ToList();
+            var q = soloActivos ? _librosLocales.Where(l => l.Activo) : _librosLocales.AsEnumerable();
+            return q.OrderByDescending(l => l.Id ?? 0).ToList();
         }
 
         _tokenService.ApplyBearerToken(_http);
@@ -127,7 +128,12 @@ public class LibroService
             if (result != null && result.Count > 0)
             {
                 // Filtrar datos invalidos
-                var librosApi = result.Where(l => l.Precio <= 10000m && (l.Isbn == null || l.Isbn.Length <= 25)).ToList();
+                var librosApi = result.Where(l =>
+                    l.Precio <= 10000m &&
+                    (l.Isbn == null || l.Isbn.Length <= 25) &&
+                    (l.Sinopsis == null || !l.Sinopsis.Contains("JHipster is a development platform", StringComparison.OrdinalIgnoreCase)) &&
+                    (!soloActivos || l.Activo)
+                ).ToList();
 
                 // Agregar libros locales que falten
                 foreach (var local in _librosLocales.Where(l => l.Activo))
@@ -166,7 +172,8 @@ public class LibroService
             Console.WriteLine($"Conexión remota no disponible ({ex.Message}), usando catálogo local.");
         }
 
-        return _librosLocales.Where(l => l.Activo).OrderByDescending(l => l.Id ?? 0).ToList();
+        var res = soloActivos ? _librosLocales.Where(l => l.Activo) : _librosLocales.AsEnumerable();
+        return res.OrderByDescending(l => l.Id ?? 0).ToList();
     }
 
     public Task<List<LibroDto>> GetAllAsync() => GetAll();

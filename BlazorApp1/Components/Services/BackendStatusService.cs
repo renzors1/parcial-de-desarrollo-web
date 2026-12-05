@@ -4,9 +4,9 @@ public class BackendStatusService
 {
     private readonly HttpClient _http;
 
-    public bool ModoMemoriaRAM { get; private set; } = true;
-    public bool BackendEnLinea { get; private set; } = false;
-    public string UltimoMensaje { get; private set; } = "Modo Local Activo";
+    public bool ModoMemoriaRAM { get; private set; } = false;
+    public bool BackendEnLinea { get; private set; } = true;
+    public string UltimoMensaje { get; private set; } = "Conectado al Servidor API";
 
     public event Action? OnChange;
 

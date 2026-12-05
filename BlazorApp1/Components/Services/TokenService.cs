@@ -34,7 +34,6 @@ public class TokenService
     {
         if (!IsAuthenticated)
         {
-            nav.NavigateTo("/login");
             return false;
         }
         if (!IsAdmin)
