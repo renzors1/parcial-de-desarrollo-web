@@ -217,30 +217,33 @@
                         }
                     </div>
 
-                    <div class="row g-2 align-items-center mb-2">
-                        <div class="col-12 col-sm-8 col-md-9">
-                            <input type="text"
-                                   class="form-control text-uppercase font-monospace rounded-2"
-                                   placeholder="Ingresa tu código de cupón"
-                                   @bind="codigoCuponInput"
-                                   @bind:event="oninput"
-                                   @onkeyup="ManejarEnterCupon"
-                                   maxlength="30" />
+                    @if (CarritoService.PromocionAplicada == null)
+                    {
+                        <div class="row g-2 align-items-center mb-2">
+                            <div class="col-12 col-sm-8 col-md-9">
+                                <input type="text"
+                                       class="form-control text-uppercase font-monospace rounded-2"
+                                       placeholder="Ingresa tu código de cupón"
+                                       @bind="codigoCuponInput"
+                                       @bind:event="oninput"
+                                       @onkeyup="ManejarEnterCupon"
+                                       maxlength="30" />
+                            </div>
+                            <div class="col-12 col-sm-4 col-md-3">
+                                <button class="btn btn-primary w-100 rounded-2 fw-semibold" @onclick="AplicarCuponManual" disabled="@(string.IsNullOrWhiteSpace(codigoCuponInput) || validandoCupon)">
+                                    @if (validandoCupon)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-1"></span>
+                                        <span>Validando...</span>
+                                    }
+                                    else
+                                    {
+                                        <span>Aplicar</span>
+                                    }
+                                </button>
+                            </div>
                         </div>
-                        <div class="col-12 col-sm-4 col-md-3">
-                            <button class="btn btn-primary w-100 rounded-2 fw-semibold" @onclick="AplicarCuponManual" disabled="@(string.IsNullOrWhiteSpace(codigoCuponInput) || validandoCupon)">
-                                @if (validandoCupon)
-                                {
-                                    <span class="spinner-border spinner-border-sm me-1"></span>
-                                    <span>Validando...</span>
-                                }
-                                else
-                                {
-                                    <span>Aplicar</span>
-                                }
-                            </button>
-                        </div>
-                    </div>
+                    }
 
                     @if (!string.IsNullOrEmpty(mensajeExitoCupon))
                     {
@@ -258,11 +261,11 @@
                         </div>
                     }
 
-                    @if (promocionesActivas.Count > 0)
+                    @if (promocionesActivas.Any(p => !p.EsCupon))
                     {
                         <div class="mt-3 pt-2 border-top d-flex align-items-center flex-wrap gap-2">
-                            <span class="text-muted small me-1">Disponibles:</span>
-                            @foreach (var promo in promocionesActivas)
+                            <span class="text-muted small me-1">Ofertas disponibles:</span>
+                            @foreach (var promo in promocionesActivas.Where(p => !p.EsCupon))
                             {
                                 var aplicada = CarritoService.PromocionAplicada?.Id == promo.Id;
                                 var codigoPromo = !string.IsNullOrWhiteSpace(promo.CodigoCupon) ? promo.CodigoCupon : ExtraerCodigo(promo.Nombre);

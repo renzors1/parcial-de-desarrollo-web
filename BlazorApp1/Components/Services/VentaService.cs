@@ -312,6 +312,7 @@ public class VentaService
                 igv = venta.Igv,
                 totalVenta = venta.TotalVenta,
                 usuarioCreacion = _tokenService.CurrentUser?.Login ?? venta.UsuarioCreacion ?? "cliente",
+                fechaCreacion = venta.FechaCreacion ?? DateTime.UtcNow,
                 cliente = _tokenService.CurrentUser?.Id != null
                     ? new { id = _tokenService.CurrentUser.Id.Value, login = _tokenService.CurrentUser.Login }
                     : null

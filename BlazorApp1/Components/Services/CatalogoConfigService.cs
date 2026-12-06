@@ -1,7 +1,19 @@
+using System.Net.Http.Json;
+
 namespace BlazorApp1.Components.Services;
 
 public class CatalogoConfigService
 {
+    private readonly HttpClient _http;
+    private readonly TokenService _tokenService;
+    private readonly BackendStatusService _backendStatus;
+
+    public CatalogoConfigService(IHttpClientFactory httpClientFactory, TokenService tokenService, BackendStatusService backendStatus)
+    {
+        _http = httpClientFactory.CreateClient("SpringBoot");
+        _tokenService = tokenService;
+        _backendStatus = backendStatus;
+    }
     private static readonly List<string> _idiomas = new()
     {
         "Español", "Inglés", "Portugués", "Francés", "Alemán", "Italiano",
@@ -37,6 +49,36 @@ public class CatalogoConfigService
         var item = _idiomas.FirstOrDefault(i => i.Equals(idioma, StringComparison.OrdinalIgnoreCase));
         if (item == null) return false;
         _idiomas.Remove(item);
+        return true;
+    }
+
+    public async Task<bool> AgregarCategoriaAsync(string categoria)
+    {
+        var limpio = categoria?.Trim();
+        if (string.IsNullOrWhiteSpace(limpio) || _categorias.Any(c => c.Equals(limpio, StringComparison.OrdinalIgnoreCase)))
+            return false;
+
+        _categorias.Add(limpio);
+
+        if (!_backendStatus.ModoMemoriaRAM)
+        {
+            _tokenService.ApplyBearerToken(_http);
+            try
+            {
+                var payload = new
+                {
+                    nombreCategoria = limpio,
+                    activo = true,
+                    usuarioCreacion = _tokenService.CurrentUser?.Login ?? "admin",
+                    fechaCreacion = DateTime.UtcNow
+                };
+                await _http.PostAsJsonAsync("api/categorias", payload);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error al guardar categoría en API: {ex.Message}");
+            }
+        }
         return true;
     }
 

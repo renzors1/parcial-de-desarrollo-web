@@ -87,9 +87,10 @@ public class PromocionService
             var result = await _http.GetFromJsonAsync<List<PromocionDto>>("api/promocions");
             if (result != null && result.Count > 0)
             {
-                foreach (var p in result)
+                foreach (var p in result.Where(x => x.FechaFin >= new DateTime(2026, 10, 15)))
                 {
-                    var existente = _promocionesLocales.FirstOrDefault(x => x.Id == p.Id);
+                    var existente = _promocionesLocales.FirstOrDefault(x =>
+                        string.Equals(x.Nombre, p.Nombre, StringComparison.OrdinalIgnoreCase));
                     if (existente == null)
                     {
                         _promocionesLocales.Add(p);

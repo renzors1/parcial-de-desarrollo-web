@@ -275,6 +275,31 @@ public class LibroService
         return true;
     }
 
+    public async Task<bool> ToggleActivoAsync(long id, bool activo)
+    {
+        var local = _librosLocales.FirstOrDefault(l => l.Id == id);
+        if (local != null) local.Activo = activo;
+
+        if (_backendStatus.ModoMemoriaRAM) return true;
+
+        _tokenService.ApplyBearerToken(_http);
+        try
+        {
+            var content = new StringContent(
+                System.Text.Json.JsonSerializer.Serialize(new { id, activo }),
+                System.Text.Encoding.UTF8,
+                "application/merge-patch+json"
+            );
+            var response = await _http.PatchAsync($"api/libros/{id}", content);
+            if (response.IsSuccessStatusCode) return true;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error en PATCH libro {id}: {ex.Message}");
+        }
+        return local != null;
+    }
+
     public async Task<bool> Update(LibroDto libro)
     {
         // Validar rango de precio y textos

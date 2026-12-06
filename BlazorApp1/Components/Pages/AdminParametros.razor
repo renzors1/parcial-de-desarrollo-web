@@ -219,14 +219,14 @@ else
         }
     }
 
-    private void AgregarCategoria()
+    private async Task AgregarCategoria()
     {
         if (string.IsNullOrWhiteSpace(nuevaCategoria))
         {
             MostrarMensaje("Ingresa el nombre de la categoría.", true);
             return;
         }
-        if (CatalogoConfig.AgregarCategoria(nuevaCategoria))
+        if (await CatalogoConfig.AgregarCategoriaAsync(nuevaCategoria))
         {
             MostrarMensaje($"Categoría '{nuevaCategoria.Trim()}' agregada correctamente.");
             nuevaCategoria = "";

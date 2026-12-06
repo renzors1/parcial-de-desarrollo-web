@@ -501,7 +501,7 @@
     {
         if (libro?.Id == null) return;
         libro.Activo = !libro.Activo;
-        var ok = await LibroService.Update(libro);
+        var ok = await LibroService.ToggleActivoAsync(libro.Id.Value, libro.Activo);
         mensajeAlerta = ok
             ? $"El título '{libro.Titulo}' fue {(libro.Activo ? "reactivado" : "desactivado")} correctamente."
             : "Error al actualizar el estado del título.";
